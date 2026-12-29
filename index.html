@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    name="description"
+    content="A futuristic, client-side Secure Password Generator powered by the Web Crypto API. Create strong, random passwords locally with zero data tracking."
+  />
+  <meta name="theme-color" content="#070a1d" />
+  <title>SECURE PASSWORD GENERATOR</title>
+
+  <!-- Inline SVG Shield-Lock Favicon (no external asset needed) -->
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2300e5ff'/%3E%3Cstop offset='100%25' stop-color='%23a855f7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M32 4L10 13v16c0 14.5 9.4 27.6 22 31 12.6-3.4 22-16.5 22-31V13L32 4z' fill='%230b1026' stroke='url(%23g)' stroke-width='4' stroke-linejoin='round'/%3E%3Crect x='23' y='29' width='18' height='14' rx='3' fill='url(%23g)'/%3E%3Cpath d='M27 29v-5a5 5 0 0 1 10 0v5' fill='none' stroke='%2300e5ff' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E"
+  />
+
+  <!-- Modern Typography (gracefully falls back to crisp system fonts offline) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Orbitron:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to password generator</a>
+
+  <!-- Ambient Futuristic Background -->
+  <div class="bg-layers" aria-hidden="true">
+    <div class="bg-orb bg-orb-cyan"></div>
+    <div class="bg-orb bg-orb-violet"></div>
+    <div class="bg-orb bg-orb-indigo"></div>
+    <div class="bg-grid"></div>
+    <canvas id="particle-canvas"></canvas>
+  </div>
+
+  <div class="page-wrapper">
+    <!-- Hero Header -->
+    <header class="site-header">
+      <div class="brand-badge" aria-hidden="true">
+        <span class="pulse-dot"></span>
+        <span>Web Crypto API • 100% Client-Side</span>
+      </div>
+
+      <div class="hero-icon-wrap" aria-hidden="true">
+        <svg class="hero-icon" viewBox="0 0 64 64" fill="none">
+          <defs>
+            <linearGradient id="shieldGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#00e5ff" />
+              <stop offset="55%" stop-color="#60a5fa" />
+              <stop offset="100%" stop-color="#a855f7" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M32 5L11 14v15.5c0 13.8 8.9 26.2 21 29.5 12.1-3.3 21-15.7 21-29.5V14L32 5Z"
+            fill="rgba(12, 18, 44, 0.72)"
+            stroke="url(#shieldGrad)"
+            stroke-width="2.6"
+            stroke-linejoin="round"
+          />
+          <rect x="23" y="29" width="18" height="14" rx="3" stroke="url(#shieldGrad)" stroke-width="2.4" fill="rgba(0,229,255,0.08)" />
+          <path d="M26.5 29v-4.5a5.5 5.5 0 0 1 11 0V29" stroke="#00e5ff" stroke-width="2.4" stroke-linecap="round" />
+          <circle cx="32" cy="35.2" r="2" fill="#e879f9" />
+          <path d="M32 37.2v2.4" stroke="#e879f9" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      </div>
+
+      <h1 class="hero-title">SECURE PASSWORD GENERATOR</h1>
+      <p class="hero-subtitle">Protect Your Digital World with Strong Passwords.</p>
+    </header>
+
+    <!-- Main Content -->
+    <main id="main-content" class="main-content">
+      <!-- Primary Generator Card -->
+      <section class="glass-card generator-card" aria-labelledby="generator-heading">
+        <h2 id="generator-heading" class="sr-only">Password Generator Tool</h2>
+
+        <!-- 1. Password Display -->
+        <div class="display-group">
+          <div class="display-label-row">
+            <span class="section-label" id="password-output-label">Generated Password</span>
+            <span class="entropy-pill" id="entropy-display" title="Estimated cryptographic entropy">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5Z" />
+              </svg>
+              <span id="entropy-value">0 bits</span>
+            </span>
+          </div>
+
+          <div class="password-display-box" id="password-box" data-strength="strong">
+            <div class="password-scroll" id="password-scroll" tabindex="0" aria-labelledby="password-output-label">
+              <span id="password-output" class="password-text" aria-live="polite"></span>
+            </div>
+
+            <div class="display-actions">
+              <button
+                type="button"
+                class="icon-btn"
+                id="toggle-visibility-btn"
+                aria-label="Hide password"
+                aria-pressed="false"
+                title="Show / Hide password"
+              >
+                <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                <svg class="icon-eye-off hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9.88 9.88A3 3 0 1 0 14.12 14.12" />
+                  <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                  <path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                  <line x1="2" y1="2" x2="22" y2="22" />
+                </svg>
+              </button>
+
+              <button
+                type="button"
+                class="icon-btn"
+                id="refresh-btn"
+                aria-label="Regenerate password"
+                title="Regenerate password"
+              >
+                <svg class="icon-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                  <polyline points="21 3 21 9 15 9" />
+                </svg>
+              </button>
+
+              <button
+                type="button"
+                class="icon-btn icon-btn-copy"
+                id="copy-btn"
+                aria-label="Copy password to clipboard"
+                title="Copy password"
+              >
+                <svg class="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                </svg>
+                <svg class="icon-check hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- 5. Password Strength Indicator -->
+          <div class="strength-panel" aria-live="polite">
+            <div class="strength-meta">
+              <div class="strength-label-group">
+                <span class="strength-caption">Password Strength</span>
+                <span class="strength-badge" id="strength-label" data-level="strong">Strong</span>
+              </div>
+              <span class="crack-time" id="crack-time">Est. crack time: Centuries</span>
+            </div>
+
+            <div
+              class="strength-track"
+              role="progressbar"
+              id="strength-progressbar"
+              aria-label="Password strength meter"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="100"
+            >
+              <div class="strength-fill" id="strength-fill" data-level="strong"></div>
+              <div class="strength-segments" aria-hidden="true">
+                <span></span>
+                <span></span>
+                <span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <hr class="card-divider" />
+
+        <!-- 2. Password Length Slider -->
+        <div class="control-block">
+          <div class="length-header">
+            <label for="length-slider" class="section-label">Password Length</label>
+            <div class="length-right">
+              <div class="preset-pills" role="group" aria-label="Quick password length presets">
+                <button type="button" class="preset-btn" data-length="8">8</button>
+                <button type="button" class="preset-btn" data-length="12">12</button>
+                <button type="button" class="preset-btn active" data-length="16">16</button>
+                <button type="button" class="preset-btn" data-length="24">24</button>
+                <button type="button" class="preset-btn" data-length="32">32</button>
+              </div>
+              <output for="length-slider" id="length-value" class="length-badge">16</output>
+            </div>
+          </div>
+
+          <div class="slider-wrap">
+            <input
+              type="range"
+              id="length-slider"
+              class="neon-slider"
+              min="6"
+              max="32"
+              value="16"
+              step="1"
+              aria-valuemin="6"
+              aria-valuemax="32"
+              aria-valuenow="16"
+            />
+            <div class="slider-scale" aria-hidden="true">
+              <span>6</span>
+              <span>12</span>
+              <span>19</span>
+              <span>26</span>
+              <span>32</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Password Options -->
+        <div class="control-block">
+          <span class="section-label">Character Options</span>
+
+          <div class="options-grid" id="options-grid" role="group" aria-label="Include character types">
+            <label class="option-card" for="opt-uppercase">
+              <input type="checkbox" id="opt-uppercase" checked />
+              <span class="option-info">
+                <span class="option-title">Uppercase Letters</span>
+                <span class="option-sample">A–Z</span>
+              </span>
+              <span class="toggle-switch" aria-hidden="true">
+                <span class="toggle-knob"></span>
+              </span>
+            </label>
+
+            <label class="option-card" for="opt-lowercase">
+              <input type="checkbox" id="opt-lowercase" checked />
+              <span class="option-info">
+                <span class="option-title">Lowercase Letters</span>
+                <span class="option-sample">a–z</span>
+              </span>
+              <span class="toggle-switch" aria-hidden="true">
+                <span class="toggle-knob"></span>
+              </span>
+            </label>
+
+            <label class="option-card" for="opt-numbers">
+              <input type="checkbox" id="opt-numbers" checked />
+              <span class="option-info">
+                <span class="option-title">Numbers</span>
+                <span class="option-sample">0–9</span>
+              </span>
+              <span class="toggle-switch" aria-hidden="true">
+                <span class="toggle-knob"></span>
+              </span>
+            </label>
+
+            <label class="option-card" for="opt-symbols">
+              <input type="checkbox" id="opt-symbols" checked />
+              <span class="option-info">
+                <span class="option-title">Special Characters</span>
+                <span class="option-sample">@ # $ % &amp; ! * ?</span>
+              </span>
+              <span class="toggle-switch" aria-hidden="true">
+                <span class="toggle-knob"></span>
+              </span>
+            </label>
+          </div>
+
+          <!-- Error Alert when no options selected -->
+          <div class="error-banner hidden" id="error-message" role="alert" aria-live="assertive">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+            <span id="error-text">Please select at least one character option to generate a password.</span>
+          </div>
+        </div>
+
+        <!-- 4. Generate Button -->
+        <button type="button" class="generate-btn" id="generate-btn">
+          <span class="btn-sheen" aria-hidden="true"></span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+          </svg>
+          <span>Generate Password</span>
+        </button>
+
+        <p class="security-note">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+          </svg>
+          Passwords are generated locally in your browser and never leave your device.
+        </p>
+      </section>
+
+      <!-- Session History Card -->
+      <section class="glass-card history-card" aria-labelledby="history-heading">
+        <div class="history-header">
+          <div class="history-title-group">
+            <svg class="section-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
+            </svg>
+            <h2 id="history-heading" class="history-title">Generation History</h2>
+            <span class="session-pill">Session Only</span>
+            <span class="count-pill" id="history-count">0</span>
+          </div>
+
+          <button
+            type="button"
+            class="clear-history-btn"
+            id="clear-history-btn"
+            disabled
+            aria-label="Clear password history"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="3 6 5 6 21 6" />
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+              <path d="M10 11v6" />
+              <path d="M14 11v6" />
+              <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+            </svg>
+            <span>Clear History</span>
+          </button>
+        </div>
+
+        <ul class="history-list" id="history-list" aria-label="Recently generated passwords"></ul>
+
+        <div class="history-empty hidden" id="history-empty">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3Z" />
+            <line x1="9" y1="12" x2="15" y2="12" />
+          </svg>
+          <p>No passwords in this session yet. Generate a new password to see it here.</p>
+        </div>
+      </section>
+
+      <!-- Extra Section 1: Why Use a Strong Password? -->
+      <section class="info-section" aria-labelledby="why-heading">
+        <div class="section-heading-wrap">
+          <span class="section-eyebrow">Cybersecurity Essentials</span>
+          <h2 id="why-heading" class="section-heading">WHY USE A STRONG PASSWORD?</h2>
+        </div>
+
+        <div class="why-grid">
+          <article class="glass-card feature-card">
+            <div class="feature-icon icon-cyan" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+                <path d="M9 12l2 2 4-4" />
+              </svg>
+            </div>
+            <h3>Protect Personal Information</h3>
+            <p>
+              Keep sensitive data like emails, financial details, private photos, and identity records shielded from data breaches and leaks.
+            </p>
+          </article>
+
+          <article class="glass-card feature-card">
+            <div class="feature-icon icon-violet" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                <circle cx="12" cy="16" r="1.5" />
+              </svg>
+            </div>
+            <h3>Prevent Unauthorized Access</h3>
+            <p>
+              Defend your accounts against automated brute-force, dictionary, and credential-stuffing attacks with high cryptographic entropy.
+            </p>
+          </article>
+
+          <article class="glass-card feature-card">
+            <div class="feature-icon icon-blue" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M2 12h20" />
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z" />
+              </svg>
+            </div>
+            <h3>Improve Online Security</h3>
+            <p>
+              Strong credentials build the foundation of safe browsing, banking, cloud storage, and everyday digital resilience across all platforms.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <!-- Extra Section 2: Password Security Tips -->
+      <section class="info-section" aria-labelledby="tips-heading">
+        <div class="section-heading-wrap">
+          <span class="section-eyebrow">Best Practices</span>
+          <h2 id="tips-heading" class="section-heading">PASSWORD SECURITY TIPS</h2>
+        </div>
+
+        <div class="tips-grid">
+          <article class="glass-card tip-card">
+            <span class="tip-number" aria-hidden="true">01</span>
+            <div class="tip-content">
+              <h3>Use Unique Passwords</h3>
+              <p>
+                Assign a distinct password to every account so a breach on one service never exposes your other logins.
+              </p>
+            </div>
+          </article>
+
+          <article class="glass-card tip-card">
+            <span class="tip-number" aria-hidden="true">02</span>
+            <div class="tip-content">
+              <h3>Avoid Personal Information</h3>
+              <p>
+                Steer clear of names, birthdays, phone numbers, pet names, or common words that attackers can easily guess.
+              </p>
+            </div>
+          </article>
+
+          <article class="glass-card tip-card">
+            <span class="tip-number" aria-hidden="true">03</span>
+            <div class="tip-content">
+              <h3>Use a Combination of Different Characters</h3>
+              <p>
+                Blend uppercase letters, lowercase letters, numbers, and special symbols to exponentially raise cracking difficulty.
+              </p>
+            </div>
+          </article>
+
+          <article class="glass-card tip-card">
+            <span class="tip-number" aria-hidden="true">04</span>
+            <div class="tip-content">
+              <h3>Never Share Passwords</h3>
+              <p>
+                Keep passwords strictly private—never send them over chat or email—and store them in a trusted password manager.
+              </p>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <p class="footer-main">Designed with ❤️ | Secure Password Generator</p>
+      <p class="footer-sub">Powered by Web Crypto API • Zero Backend • Built for GitHub Pages</p>
+    </footer>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true">
+    <svg class="toast-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="20 6 9 17 4 12" />
+    </svg>
+    <span id="toast-message">Password copied to clipboard!</span>
+  </div>
+
+  <script src="script.js" defer></script>
+</body>
+</html>
